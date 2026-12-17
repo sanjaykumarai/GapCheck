@@ -1,0 +1,2064 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GapCheck AI — Resume Audit &amp; Proctored Interview</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+    rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    @keyframes eqWave {
+
+      0%,
+      100% {
+        transform: scaleY(0.32);
+        opacity: 0.55;
+      }
+
+      50% {
+        transform: scaleY(1);
+        opacity: 1;
+      }
+    }
+
+    .eq-bar {
+      transform-origin: bottom;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    .eq-active .eq-bar-1 {
+      animation: eqWave 0.72s ease-in-out infinite 0.05s;
+    }
+
+    .eq-active .eq-bar-2 {
+      animation: eqWave 0.62s ease-in-out infinite 0.18s;
+    }
+
+    .eq-active .eq-bar-3 {
+      animation: eqWave 0.78s ease-in-out infinite 0.32s;
+    }
+
+    .eq-active .eq-bar-4 {
+      animation: eqWave 0.68s ease-in-out infinite 0.12s;
+    }
+
+    .eq-active .eq-bar-5 {
+      animation: eqWave 0.82s ease-in-out infinite 0.26s;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #0B0D10;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #232733;
+      border-radius: 9999px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #343A4C;
+    }
+  </style>
+</head>
+
+<body
+  class="min-h-screen bg-[#0B0D10] font-sans text-[#F3F4F6] antialiased selection:bg-[#A3E635]/25 selection:text-[#A3E635]">
+  <div class="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+    <!-- Top Header -->
+    <header
+      class="mb-6 flex flex-col gap-4 border-b border-[#232733] pb-6 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <div
+          class="inline-flex items-center gap-2 rounded-full border border-[#232733] bg-[#14171F] px-3 py-1 text-[11px] font-medium tracking-wide text-[#9CA3AF]">
+          <span class="h-1.5 w-1.5 rounded-full bg-[#A3E635]"></span>
+          <span>LangGraph Dual-Agent Workspace</span>
+
+
+        </div>
+        <h1 class="mt-3 text-2xl font-semibold tracking-tight text-[#F3F4F6] sm:text-3xl">
+          AI Job-Fit, Resume Gap &amp; Mock Interview
+        </h1>
+        <p class="mt-1 text-sm text-[#9CA3AF]">
+          Verify resume truthfulness against target roles, then run a live proctored interview with Behavioral &amp;
+          Technical agents.
+        </p>
+      </div>
+      <div class="flex items-center gap-2.5">
+        <button id="load-sample-btn" type="button"
+          class="rounded-xl border border-[#232733] bg-[#1E222D] px-3.5 py-2 text-xs font-medium text-[#F3F4F6] transition hover:bg-[#282D3B]">
+          Load Sample Data
+        </button>
+        <a href="/docs" target="_blank" rel="noopener noreferrer"
+          class="rounded-xl border border-[#232733] bg-[#1E222D] px-3.5 py-2 text-xs font-medium text-[#F3F4F6] transition hover:bg-[#282D3B]">
+          API Docs ↗
+        </a>
+      </div>
+    </header>
+
+    <!-- Primary 2-Tab Navigation -->
+    <nav class="mb-6 flex flex-wrap items-center gap-2">
+      <button id="nav-tab-audit" type="button"
+        class="inline-flex items-center gap-2 rounded-xl border border-[#2E3445] bg-[#1E222D] px-4 py-2 text-xs font-semibold text-[#F3F4F6] transition">
+        <span class="h-1.5 w-1.5 rounded-full bg-[#A3E635]"></span>
+        <span>1. Resume Fit &amp; Audit</span>
+      </button>
+      <button id="nav-tab-interview" type="button" disabled
+        title="Run a Resume Fit Audit first to unlock the Mock Interview"
+        class="inline-flex items-center gap-2 rounded-xl border border-[#232733] bg-[#14171F] px-4 py-2 text-xs font-semibold text-[#9CA3AF]/60 transition disabled:cursor-not-allowed">
+        <span>2. Live Mock Interview</span>
+        <span id="interview-lock-badge"
+          class="rounded-md border border-[#232733] bg-[#0B0D10] px-2 py-0.5 font-mono text-[10px] font-medium text-[#9CA3AF]">
+          LOCKED
+        </span>
+      </button>
+    </nav>
+
+    <!-- =================================================================== -->
+    <!-- TAB 1: RESUME FIT & AUDIT                                           -->
+    <!-- =================================================================== -->
+    <section id="tab-panel-audit">
+      <form id="analyze-form" class="rounded-xl border border-[#232733] bg-[#14171F] p-6">
+        <div class="grid gap-6 lg:grid-cols-2">
+          <!-- Resume Column -->
+          <div class="flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-semibold uppercase tracking-wider text-[#9CA3AF]">01 / Resume Source</label>
+              <div class="inline-flex rounded-lg border border-[#232733] bg-[#0B0D10] p-0.5 text-xs">
+                <button type="button" id="input-tab-pdf"
+                  class="rounded-md bg-[#A3E635] px-3 py-1 font-semibold text-[#0B0D10] transition">
+                  Upload PDF
+                </button>
+                <button type="button" id="input-tab-text"
+                  class="rounded-md px-3 py-1 font-medium text-[#9CA3AF] transition hover:text-[#F3F4F6]">
+                  Paste Text
+                </button>
+              </div>
+            </div>
+
+            <div id="panel-pdf" class="flex flex-1 flex-col justify-center">
+              <label for="resume-file" id="drop-zone"
+                class="flex h-64 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-[#2E3445] bg-[#0B0D10] p-6 text-center transition hover:border-[#A3E635] hover:bg-[#10131A]">
+                <div
+                  class="mb-3 flex h-11 w-11 items-center justify-center rounded-xl border border-[#232733] bg-[#14171F] text-[#9CA3AF]">
+                  <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                      d="M12 16.5V9.75m0 0l3 3m-3-3l-3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z" />
+                  </svg>
+                </div>
+                <p class="text-sm font-medium text-[#F3F4F6]">Drop PDF resume or click to browse</p>
+                <p class="mt-1 font-mono text-[11px] text-[#9CA3AF]">MAX_SIZE: 2 MB</p>
+                <p id="selected-file-name"
+                  class="mt-3 hidden rounded-lg border border-[#A3E635]/30 bg-[#A3E635]/10 px-3 py-1 font-mono text-xs font-medium text-[#A3E635]">
+                </p>
+                <input id="resume-file" name="resume_file" type="file" accept=".pdf,application/pdf" class="hidden" />
+              </label>
+            </div>
+
+            <div id="panel-text" class="hidden flex-1">
+              <textarea id="resume-text" name="resume_text" rows="10"
+                placeholder="Paste your plain-text resume, including skills and experience bullet points..."
+                class="h-64 w-full resize-none rounded-xl border border-[#232733] bg-[#0B0D10] p-4 text-sm text-[#F3F4F6] placeholder-[#9CA3AF]/50 focus:border-[#A3E635] focus:outline-none"></textarea>
+            </div>
+          </div>
+
+          <!-- JD Column -->
+          <div class="flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <label for="job-description" class="text-xs font-semibold uppercase tracking-wider text-[#9CA3AF]">
+                02 / Target Job Description
+              </label>
+              <span class="font-mono text-[11px] text-[#9CA3AF]">REQUIRED</span>
+            </div>
+            <textarea id="job-description" name="job_description" rows="10" required
+              placeholder="Paste the full job description (responsibilities, required skills, qualifications)..."
+              class="h-64 w-full resize-none rounded-xl border border-[#232733] bg-[#0B0D10] p-4 text-sm text-[#F3F4F6] placeholder-[#9CA3AF]/50 focus:border-[#A3E635] focus:outline-none"></textarea>
+          </div>
+        </div>
+
+        <div id="audit-error"
+          class="mt-4 hidden rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-300"></div>
+
+        <div class="mt-6 flex flex-col items-center justify-between gap-4 border-t border-[#232733] pt-5 sm:flex-row">
+          <p class="text-xs text-[#9CA3AF]">
+            Rewritten bullets undergo strict Truthfulness Verification (max 2 self-correction passes).
+          </p>
+          <button id="analyze-btn" type="submit"
+            class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#A3E635] px-6 py-2.5 text-sm font-semibold text-[#0B0D10] transition hover:bg-[#BEF264] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto">
+            <svg id="analyze-spinner" class="hidden h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+            </svg>
+            <span id="analyze-label">Analyze Fit</span>
+          </button>
+        </div>
+      </form>
+
+      <!-- Audit Results -->
+      <div id="audit-results" class="mt-6 hidden space-y-6">
+        <div class="grid gap-6 md:grid-cols-3">
+          <!-- High-Contrast Match Score Card -->
+          <div
+            class="flex flex-col items-center justify-center rounded-xl border border-[#232733] bg-[#14171F] p-6 text-center">
+            <span class="font-mono text-[11px] font-semibold uppercase tracking-widest text-[#9CA3AF]">Match
+              Score</span>
+            <div class="relative mt-4 flex h-32 w-32 items-center justify-center">
+              <svg class="h-32 w-32 -rotate-90" viewBox="0 0 120 120">
+                <circle cx="60" cy="60" r="52" stroke="currentColor" stroke-width="8" fill="none"
+                  class="text-[#232733]"></circle>
+                <circle id="score-ring" cx="60" cy="60" r="52" stroke="currentColor" stroke-width="8"
+                  stroke-linecap="round" fill="none" stroke-dasharray="326.73" stroke-dashoffset="326.73"
+                  class="text-[#A3E635] transition-all duration-700"></circle>
+              </svg>
+              <span id="score-value" class="absolute font-mono text-3xl font-bold text-[#F3F4F6]">0%</span>
+            </div>
+          </div>
+
+          <!-- Executive Fit Summary & CTA -->
+          <div class="flex flex-col justify-between rounded-xl border border-[#232733] bg-[#14171F] p-6 md:col-span-2">
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-sm font-semibold uppercase tracking-wider text-[#9CA3AF]">Executive Fit Summary</h2>
+                <span id="verification-badge"
+                  class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-[11px] font-semibold"></span>
+              </div>
+              <p id="fit-summary" class="mt-3 text-sm leading-relaxed text-[#F3F4F6]"></p>
+            </div>
+
+            <div class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#232733] pt-4">
+              <div id="verification-warning" class="hidden text-xs text-amber-300">
+                <span class="font-semibold">Flagged claims:</span>
+                <span id="hallucinated-inline"></span>
+              </div>
+              <button id="start-interview-cta" type="button"
+                class="ml-auto inline-flex items-center gap-2 rounded-xl bg-[#A3E635] px-5 py-2.5 text-xs font-semibold text-[#0B0D10] transition hover:bg-[#BEF264] disabled:cursor-not-allowed disabled:opacity-50">
+                <span id="start-interview-label">Start AI Mock Interview →</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Skill Badges -->
+        <div class="grid gap-6 md:grid-cols-2">
+          <div class="rounded-xl border border-[#232733] bg-[#14171F] p-6">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-emerald-300">Matched Skills</h3>
+              <span id="matched-count"
+                class="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-xs font-medium text-emerald-300">0</span>
+            </div>
+            <div id="matched-skills" class="mt-4 flex flex-wrap gap-2"></div>
+          </div>
+
+          <div class="rounded-xl border border-[#232733] bg-[#14171F] p-6">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-rose-300">Missing Skills (Gaps)</h3>
+              <span id="missing-count"
+                class="rounded-md border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 font-mono text-xs font-medium text-rose-300">0</span>
+            </div>
+            <div id="missing-skills" class="mt-4 flex flex-wrap gap-2"></div>
+          </div>
+        </div>
+
+        <!-- Before/After Bullet Comparisons -->
+        <div class="rounded-xl border border-[#232733] bg-[#14171F] p-6">
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-semibold text-[#F3F4F6]">Tailored Resume Bullets</h3>
+              <p class="mt-0.5 text-xs text-[#9CA3AF]">Truthfully reframed to highlight JD overlap without invented
+                metrics or tools.</p>
+            </div>
+          </div>
+          <div id="bullets-container" class="space-y-4"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 2: FACE-TO-FACE VIDEO MOCK INTERVIEW + PROCTORING               -->
+    <!-- =================================================================== -->
+    <section id="tab-panel-interview" class="hidden space-y-6">
+      <!-- Pre-Interview Permission Gate -->
+      <div id="pre-interview-gate" class="rounded-xl border border-[#232733] bg-[#14171F] p-8 text-center">
+        <div class="mx-auto max-w-xl space-y-5">
+          <div
+            class="mx-auto flex h-14 w-14 items-center justify-center rounded-xl border border-[#232733] bg-[#0B0D10] text-[#A3E635]">
+            <svg class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M15.75 10.5l4.72-4.72a.75.75 0 011.28.53v11.38a.75.75 0 01-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 002.25-2.25v-9a2.25 2.25 0 00-2.25-2.25h-9A2.25 2.25 0 002.25 7.5v9a2.25 2.25 0 002.25 2.25z" />
+            </svg>
+          </div>
+          <div>
+            <h2 class="text-xl font-semibold tracking-tight text-[#F3F4F6]">Enable Camera &amp; Microphone to start
+              Face-to-Face Interview</h2>
+            <p class="mt-2 text-sm text-[#9CA3AF]">
+              Webcam video stays local in your browser for face presence &amp; gaze monitoring, while fullscreen,
+              tab-switch, and clipboard telemetry feed into your Integrity Score.
+            </p>
+          </div>
+
+          <div
+            class="grid gap-3 rounded-xl border border-[#232733] bg-[#0B0D10] p-4 text-left text-xs text-[#9CA3AF] sm:grid-cols-2">
+            <div class="flex items-start gap-2">
+              <span class="font-mono text-[#A3E635]">✓</span>
+              <span>In-browser MediaPipe face &amp; multi-person checks</span>
+            </div>
+            <div class="flex items-start gap-2">
+              <span class="font-mono text-[#A3E635]">✓</span>
+              <span>Fullscreen, tab-switch &amp; clipboard guard</span>
+            </div>
+            <div class="flex items-start gap-2">
+              <span class="font-mono text-amber-300">⇄</span>
+              <span>Live Hiring Manager ↔ Tech Lead voice handoffs</span>
+            </div>
+            <div class="flex items-start gap-2">
+              <span class="font-mono text-cyan-300">→</span>
+              <span>Automatic voice/text fallback if camera is denied</span>
+            </div>
+          </div>
+
+          <div id="pre-interview-error"
+            class="hidden rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-300"></div>
+
+          <div class="pt-1">
+            <button id="start-video-interview-btn" type="button"
+              class="inline-flex items-center gap-2 rounded-xl bg-[#A3E635] px-6 py-3 text-sm font-semibold text-[#0B0D10] transition hover:bg-[#BEF264] disabled:cursor-not-allowed disabled:opacity-50">
+              <svg id="start-video-spinner" class="hidden h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+              </svg>
+              <span id="start-video-label">Enable Camera &amp; Start Face-to-Face Interview</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active Video Interview Studio -->
+      <div id="interview-room-shell"
+        class="relative hidden flex-col overflow-hidden rounded-xl border border-[#232733] bg-[#07080A]">
+        <!-- Non-intrusive Proctoring Toast Container -->
+        <div id="proctoring-toast-container"
+          class="pointer-events-none absolute right-4 top-16 z-40 flex max-w-sm flex-col gap-2"></div>
+
+        <!-- Studio Top Bar -->
+        <div
+          class="flex flex-wrap items-center justify-between gap-3 border-b border-[#232733] bg-[#14171F]/90 px-5 py-3 backdrop-blur-md">
+          <div class="flex items-center gap-3">
+            <span class="h-2 w-2 rounded-full bg-rose-500 animate-pulse"></span>
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-[#F3F4F6]">Live Interview Studio</h2>
+            <span id="turn-counter-pill"
+              class="rounded-md border border-[#232733] bg-[#0B0D10] px-2.5 py-0.5 font-mono text-[11px] text-[#9CA3AF]">
+              Turn 0
+            </span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <!-- Integrity Warnings Badge -->
+            <span id="integrity-badge"
+              class="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 font-mono text-[11px] font-medium text-emerald-300">
+              Integrity Warnings: 0
+            </span>
+
+            <label
+              class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#232733] bg-[#0B0D10] px-2.5 py-1 text-xs font-medium text-[#9CA3AF] select-none hover:text-[#F3F4F6]">
+              <input id="auto-send-toggle" type="checkbox"
+                class="h-3.5 w-3.5 rounded border-[#2E3445] bg-[#14171F] text-[#A3E635] focus:ring-[#A3E635]" />
+              <span>Auto-send on silence</span>
+            </label>
+
+            <button id="toggle-transcript-btn" type="button"
+              class="inline-flex items-center gap-1.5 rounded-lg border border-[#232733] bg-[#1E222D] px-3 py-1 text-xs font-medium text-[#F3F4F6] transition hover:bg-[#282D3B]">
+              <span>Transcript</span>
+              <span id="transcript-count-pill"
+                class="rounded bg-[#0B0D10] px-1.5 py-0.5 font-mono text-[10px] text-[#9CA3AF]">0</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Split-Screen Video Stage + Collapsible Side Transcript -->
+        <div class="flex flex-col lg:flex-row">
+          <!-- Studio Tiles -->
+          <div class="relative flex-1 bg-[#07080A] p-4 sm:p-5">
+            <div class="grid gap-4 lg:grid-cols-3">
+              <!-- Left/Main Tile: AI Interviewer -->
+              <div id="ai-stage-tile"
+                class="relative flex min-h-[350px] flex-col items-center justify-between rounded-xl border border-amber-500/30 bg-[#14171F] p-6 lg:col-span-2">
+                <div class="flex w-full items-center justify-between">
+                  <span id="ai-active-badge"
+                    class="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-300">
+                    Hiring Manager — Behavioral
+                  </span>
+                  <div
+                    class="flex items-center gap-2 rounded-full border border-white/10 bg-[#0B0D10]/70 px-3 py-1 text-xs backdrop-blur-md">
+                    <span id="status-dot" class="h-1.5 w-1.5 rounded-full bg-[#9CA3AF]"></span>
+                    <span id="status-text" class="font-medium text-[#9CA3AF]">Ready</span>
+                  </div>
+                </div>
+
+                <!-- Animated Interviewer Avatar & Audio Wave -->
+                <div class="my-6 flex flex-col items-center">
+                  <div id="ai-avatar-ring"
+                    class="flex h-24 w-24 items-center justify-center rounded-full border-2 border-amber-400/60 bg-amber-500/10 font-mono text-2xl font-bold text-amber-200 transition-all duration-300">
+                    <span id="ai-avatar-initials">HM</span>
+                  </div>
+                  <div id="ai-audio-wave" class="mt-5 flex h-7 items-end gap-1.5">
+                    <span class="eq-bar eq-bar-1 h-4 w-1.5 rounded-full bg-amber-400 opacity-50"></span>
+                    <span class="eq-bar eq-bar-2 h-6 w-1.5 rounded-full bg-amber-400 opacity-50"></span>
+                    <span class="eq-bar eq-bar-3 h-7 w-1.5 rounded-full bg-amber-400 opacity-50"></span>
+                    <span class="eq-bar eq-bar-4 h-5 w-1.5 rounded-full bg-amber-400 opacity-50"></span>
+                    <span class="eq-bar eq-bar-5 h-4 w-1.5 rounded-full bg-amber-400 opacity-50"></span>
+                  </div>
+                </div>
+
+                <!-- Live Caption Bar -->
+                <div class="w-full rounded-xl border border-white/10 bg-[#0B0D10]/85 px-4 py-3 backdrop-blur-md">
+                  <div class="mb-1 font-mono text-[10px] font-semibold uppercase tracking-widest text-[#9CA3AF]">Live
+                    Caption</div>
+                  <p id="live-caption-text" class="text-sm leading-relaxed text-[#F3F4F6]">
+                    Waiting for interviewer...
+                  </p>
+                </div>
+              </div>
+
+              <!-- Right/PiP Tile: Candidate Webcam -->
+              <div
+                class="relative flex min-h-[260px] flex-col justify-between overflow-hidden rounded-xl border border-[#232733] bg-[#14171F] lg:min-h-[350px]">
+                <video id="candidate-video" autoplay muted playsinline
+                  class="h-full w-full -scale-x-100 object-cover"></video>
+
+                <!-- Camera Fallback Placeholder -->
+                <div id="camera-fallback-overlay"
+                  class="absolute inset-0 hidden flex-col items-center justify-center bg-[#14171F] p-4 text-center">
+                  <div
+                    class="flex h-14 w-14 items-center justify-center rounded-full border border-[#232733] bg-[#0B0D10] font-mono text-sm font-bold text-[#9CA3AF]">
+                    YOU
+                  </div>
+                  <p id="camera-fallback-label" class="mt-2.5 text-xs font-medium text-[#9CA3AF]">
+                    Camera Off — Voice/Text Mode
+                  </p>
+                </div>
+
+                <!-- PiP Proctoring Status Corner Pill -->
+                <div class="pointer-events-none absolute left-3 top-3">
+                  <span id="pip-proctoring-pill"
+                    class="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-black/60 px-2.5 py-1 font-mono text-[10px] font-semibold text-emerald-300 backdrop-blur-sm">
+                    <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+                    Proctoring Active
+                  </span>
+                </div>
+
+                <!-- Candidate Label -->
+                <div
+                  class="pointer-events-none absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2">
+                  <span
+                    class="rounded-md bg-black/60 px-2 py-0.5 text-[11px] font-medium text-[#F3F4F6] backdrop-blur-sm">
+                    Candidate
+                  </span>
+                  <span id="speech-support-note"
+                    class="rounded-md bg-black/60 px-2 py-0.5 font-mono text-[10px] text-[#9CA3AF] backdrop-blur-sm"></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Error Banner -->
+            <div id="interview-error"
+              class="mt-3 hidden rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-300">
+            </div>
+
+            <!-- Answer Input Bar -->
+            <form id="chat-form" class="mt-4 flex flex-wrap items-end gap-3 sm:flex-nowrap">
+              <textarea id="chat-input" rows="2"
+                placeholder="Click Start Speaking or type your interview answer... (Enter to send)"
+                class="min-w-[220px] flex-1 resize-none rounded-xl border border-[#232733] bg-[#14171F] px-4 py-2.5 text-sm text-[#F3F4F6] placeholder-[#9CA3AF]/50 focus:border-[#A3E635] focus:outline-none"></textarea>
+              <button id="chat-send-btn" type="submit"
+                class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#A3E635] px-5 py-3 text-xs font-semibold text-[#0B0D10] transition hover:bg-[#BEF264] disabled:cursor-not-allowed disabled:opacity-50">
+                <svg id="chat-spinner" class="hidden h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                </svg>
+                <span>Send</span>
+              </button>
+            </form>
+          </div>
+
+          <!-- Collapsible Side Transcript Panel -->
+          <aside id="transcript-drawer"
+            class="hidden w-full flex-col border-t border-[#232733] bg-[#14171F] lg:flex lg:w-80 lg:border-l lg:border-t-0">
+            <div class="flex items-center justify-between border-b border-[#232733] px-4 py-3">
+              <span class="text-xs font-semibold uppercase tracking-wider text-[#F3F4F6]">Live Transcript</span>
+              <span class="font-mono text-[10px] text-[#9CA3AF]">SWARM LOG</span>
+            </div>
+            <div id="chat-timeline" class="h-[400px] flex-1 space-y-3 overflow-y-auto p-4"></div>
+          </aside>
+        </div>
+
+        <!-- Bottom Floating Glassmorphic Call Control Dock -->
+        <div
+          class="flex flex-wrap items-center justify-between gap-3 border-t border-[#232733] bg-[#0B0D10]/90 px-5 py-3.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Mic Toggle -->
+            <button id="mic-btn" type="button"
+              class="inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-[#14171F]/80 px-4 py-2 text-xs font-semibold text-[#F3F4F6] backdrop-blur-md transition hover:border-[#A3E635]/60 disabled:cursor-not-allowed disabled:opacity-45">
+              <span id="mic-pulse" class="relative hidden h-2 w-2">
+                <span
+                  class="absolute inline-flex h-full w-full animate-ping rounded-full bg-rose-400 opacity-75"></span>
+                <span class="relative inline-flex h-2 w-2 rounded-full bg-rose-500"></span>
+              </span>
+              <svg id="mic-icon" class="h-3.5 w-3.5 text-[#A3E635]" fill="none" stroke="currentColor" stroke-width="2"
+                viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z" />
+              </svg>
+              <span id="mic-label">Start Speaking</span>
+            </button>
+
+            <!-- Camera Toggle -->
+            <button id="camera-toggle-btn" type="button"
+              class="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-[#14171F]/80 px-3.5 py-2 text-xs font-semibold text-[#F3F4F6] backdrop-blur-md transition hover:bg-[#282D3B]">
+              <span id="camera-toggle-label">Camera On</span>
+            </button>
+
+            <!-- Speak AI Replies Toggle -->
+            <label
+              class="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-white/10 bg-[#14171F]/80 px-3.5 py-2 text-xs font-semibold text-[#F3F4F6] backdrop-blur-md select-none">
+              <input id="speak-replies-toggle" type="checkbox" checked
+                class="h-3.5 w-3.5 rounded border-[#2E3445] bg-[#0B0D10] text-[#A3E635] focus:ring-[#A3E635]" />
+              <span>Speak AI Replies</span>
+            </label>
+
+            <!-- Stop Speaking -->
+            <button id="stop-speaking-btn" type="button" disabled
+              class="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-[#14171F]/80 px-3 py-2 text-xs font-semibold text-[#9CA3AF] backdrop-blur-md transition hover:text-[#F3F4F6] disabled:cursor-not-allowed disabled:opacity-40">
+              <span>■ Stop</span>
+            </button>
+
+            <!-- Fullscreen Toggle -->
+            <button id="fullscreen-toggle-btn" type="button"
+              class="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-[#14171F]/80 px-3.5 py-2 text-xs font-semibold text-[#F3F4F6] backdrop-blur-md transition hover:bg-[#282D3B]">
+              <span id="fullscreen-label">Fullscreen</span>
+            </button>
+          </div>
+
+          <!-- End Call / Scorecard CTA -->
+          <button id="end-interview-btn" type="button" disabled
+            class="inline-flex items-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/15 px-4 py-2 text-xs font-semibold text-rose-300 transition hover:bg-rose-500/25 disabled:cursor-not-allowed disabled:opacity-40">
+            <svg id="feedback-spinner" class="hidden h-3.5 w-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+            </svg>
+            <span>End Interview &amp; Get Scorecard</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Scorecard Panel -->
+      <div id="scorecard-panel" class="hidden rounded-xl border border-[#232733] bg-[#14171F] p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#232733] pb-5">
+          <div>
+            <h3 class="text-lg font-semibold tracking-tight text-[#F3F4F6]">Interview Performance &amp; Integrity
+              Scorecard</h3>
+            <p class="mt-0.5 text-xs text-[#9CA3AF]">Synthesized from your multi-agent interview transcript and
+              client-side proctoring logs.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="sc-proctoring-status"
+              class="rounded-full px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-wide"></span>
+            <span id="sc-recommendation"
+              class="rounded-full px-3.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-wide"></span>
+          </div>
+        </div>
+
+        <!-- Metric Tiles with Progress Bars -->
+        <div class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div class="rounded-xl border border-[#232733] bg-[#0B0D10] p-4">
+            <div class="flex items-center justify-between text-xs text-[#9CA3AF]">
+              <span>Overall Score</span>
+              <span class="font-mono text-[10px]">TOTAL</span>
+            </div>
+            <div id="sc-overall" class="mt-2 font-mono text-2xl font-bold text-[#F3F4F6]">0/100</div>
+            <div class="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[#232733]">
+              <div id="sc-overall-bar" class="h-full rounded-full bg-[#A3E635] transition-all duration-500"
+                style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-[#232733] bg-[#0B0D10] p-4">
+            <div class="flex items-center justify-between text-xs text-[#9CA3AF]">
+              <span>Technical Depth</span>
+              <span class="font-mono text-[10px] text-cyan-300">TECH</span>
+            </div>
+            <div id="sc-technical" class="mt-2 font-mono text-2xl font-bold text-cyan-300">0/100</div>
+            <div class="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[#232733]">
+              <div id="sc-technical-bar" class="h-full rounded-full bg-cyan-400 transition-all duration-500"
+                style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-[#232733] bg-[#0B0D10] p-4">
+            <div class="flex items-center justify-between text-xs text-[#9CA3AF]">
+              <span>Communication</span>
+              <span class="font-mono text-[10px] text-amber-300">STAR</span>
+            </div>
+            <div id="sc-communication" class="mt-2 font-mono text-2xl font-bold text-amber-300">0/100</div>
+            <div class="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[#232733]">
+              <div id="sc-communication-bar" class="h-full rounded-full bg-amber-400 transition-all duration-500"
+                style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-[#232733] bg-[#0B0D10] p-4">
+            <div class="flex items-center justify-between text-xs text-[#9CA3AF]">
+              <span>Integrity Score</span>
+              <span class="font-mono text-[10px] text-emerald-300">PROCTOR</span>
+            </div>
+            <div id="sc-integrity" class="mt-2 font-mono text-2xl font-bold text-emerald-300">100/100</div>
+            <div class="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[#232733]">
+              <div id="sc-integrity-bar" class="h-full rounded-full bg-emerald-400 transition-all duration-500"
+                style="width: 100%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-5 grid gap-5 md:grid-cols-2">
+          <div class="rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-5">
+            <h4 class="font-mono text-[11px] font-semibold uppercase tracking-wider text-emerald-300">Strengths</h4>
+            <ul id="sc-strengths" class="mt-3 list-disc space-y-1.5 pl-4 text-sm text-[#F3F4F6]"></ul>
+          </div>
+          <div class="rounded-xl border border-amber-500/25 bg-amber-500/5 p-5">
+            <h4 class="font-mono text-[11px] font-semibold uppercase tracking-wider text-amber-300">Areas to Improve
+            </h4>
+            <ul id="sc-improvements" class="mt-3 list-disc space-y-1.5 pl-4 text-sm text-[#F3F4F6]"></ul>
+          </div>
+        </div>
+
+        <!-- Dedicated Integrity & Proctoring Report -->
+        <div class="mt-5 rounded-xl border border-[#232733] bg-[#0B0D10] p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h4 class="text-sm font-semibold text-[#F3F4F6]">Integrity &amp; Proctoring Report</h4>
+            <span id="sc-event-count" class="font-mono text-xs text-[#9CA3AF]">0 events logged</span>
+          </div>
+          <p id="sc-malpractice-summary" class="mt-2 text-sm leading-relaxed text-[#9CA3AF]"></p>
+          <ul id="sc-proctoring-list" class="mt-3 space-y-2 text-xs text-[#F3F4F6]"></ul>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const MAX_PDF_BYTES = 2 * 1024 * 1024;
+    let activeInputMode = "pdf";
+    let currentSessionId = null;
+    let interviewStarted = false;
+
+    const navTabAudit = document.getElementById("nav-tab-audit");
+    const navTabInterview = document.getElementById("nav-tab-interview");
+    const lockBadge = document.getElementById("interview-lock-badge");
+    const panelAudit = document.getElementById("tab-panel-audit");
+    const panelInterview = document.getElementById("tab-panel-interview");
+
+    const inputTabPdf = document.getElementById("input-tab-pdf");
+    const inputTabText = document.getElementById("input-tab-text");
+    const panelPdf = document.getElementById("panel-pdf");
+    const panelText = document.getElementById("panel-text");
+    const fileInput = document.getElementById("resume-file");
+    const dropZone = document.getElementById("drop-zone");
+    const selectedFileName = document.getElementById("selected-file-name");
+    const resumeTextEl = document.getElementById("resume-text");
+    const jdEl = document.getElementById("job-description");
+    const analyzeForm = document.getElementById("analyze-form");
+    const auditError = document.getElementById("audit-error");
+    const analyzeBtn = document.getElementById("analyze-btn");
+    const analyzeSpinner = document.getElementById("analyze-spinner");
+    const analyzeLabel = document.getElementById("analyze-label");
+    const auditResults = document.getElementById("audit-results");
+    const startInterviewCta = document.getElementById("start-interview-cta");
+    const startInterviewLabel = document.getElementById("start-interview-label");
+    const loadSampleBtn = document.getElementById("load-sample-btn");
+
+    const chatTimeline = document.getElementById("chat-timeline");
+    const chatForm = document.getElementById("chat-form");
+    const chatInput = document.getElementById("chat-input");
+    const chatSendBtn = document.getElementById("chat-send-btn");
+    const chatSpinner = document.getElementById("chat-spinner");
+    const interviewError = document.getElementById("interview-error");
+    const turnCounterPill = document.getElementById("turn-counter-pill");
+    const endInterviewBtn = document.getElementById("end-interview-btn");
+    const feedbackSpinner = document.getElementById("feedback-spinner");
+    const scorecardPanel = document.getElementById("scorecard-panel");
+
+    function switchMainTab(tab) {
+      if (tab === "interview" && !currentSessionId) return;
+      if (tab === "audit") {
+        if (typeof isRecording !== "undefined" && isRecording) stopRecording(false);
+        if (typeof stopSpeaking === "function") stopSpeaking();
+        if (typeof pauseProctoringOnTabLeave === "function") pauseProctoringOnTabLeave();
+        navTabAudit.className = "inline-flex items-center gap-2 rounded-xl border border-[#2E3445] bg-[#1E222D] px-4 py-2 text-xs font-semibold text-[#F3F4F6] transition";
+        navTabInterview.className = "inline-flex items-center gap-2 rounded-xl border border-[#232733] bg-[#14171F] px-4 py-2 text-xs font-semibold text-[#9CA3AF] transition hover:border-[#2E3445] hover:text-[#F3F4F6]";
+        panelAudit.classList.remove("hidden");
+        panelInterview.classList.add("hidden");
+      } else {
+        navTabInterview.className = "inline-flex items-center gap-2 rounded-xl border border-[#2E3445] bg-[#1E222D] px-4 py-2 text-xs font-semibold text-[#F3F4F6] transition";
+        navTabAudit.className = "inline-flex items-center gap-2 rounded-xl border border-[#232733] bg-[#14171F] px-4 py-2 text-xs font-semibold text-[#9CA3AF] transition hover:border-[#2E3445] hover:text-[#F3F4F6]";
+        panelInterview.classList.remove("hidden");
+        panelAudit.classList.add("hidden");
+      }
+    }
+
+    function unlockInterviewTab() {
+      navTabInterview.disabled = false;
+      navTabInterview.title = "Open Live Mock Interview";
+      navTabInterview.className = "inline-flex items-center gap-2 rounded-xl border border-[#232733] bg-[#14171F] px-4 py-2 text-xs font-semibold text-[#F3F4F6] transition hover:border-[#A3E635]/50";
+      lockBadge.textContent = "READY";
+      lockBadge.className = "rounded-md border border-[#A3E635]/30 bg-[#A3E635]/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-[#A3E635]";
+    }
+
+    navTabAudit.addEventListener("click", () => switchMainTab("audit"));
+    navTabInterview.addEventListener("click", () => {
+      if (!currentSessionId) return;
+      switchMainTab("interview");
+    });
+
+    function setInputMode(mode) {
+      activeInputMode = mode;
+      if (mode === "pdf") {
+        inputTabPdf.className = "rounded-md bg-[#A3E635] px-3 py-1 font-semibold text-[#0B0D10] transition";
+        inputTabText.className = "rounded-md px-3 py-1 font-medium text-[#9CA3AF] transition hover:text-[#F3F4F6]";
+        panelPdf.classList.remove("hidden");
+        panelText.classList.add("hidden");
+      } else {
+        inputTabText.className = "rounded-md bg-[#A3E635] px-3 py-1 font-semibold text-[#0B0D10] transition";
+        inputTabPdf.className = "rounded-md px-3 py-1 font-medium text-[#9CA3AF] transition hover:text-[#F3F4F6]";
+        panelText.classList.remove("hidden");
+        panelPdf.classList.add("hidden");
+      }
+    }
+
+    inputTabPdf.addEventListener("click", () => setInputMode("pdf"));
+    inputTabText.addEventListener("click", () => setInputMode("text"));
+
+    function showBanner(el, msg) {
+      el.textContent = msg;
+      el.classList.remove("hidden");
+    }
+
+    function clearBanner(el) {
+      el.textContent = "";
+      el.classList.add("hidden");
+    }
+
+    function updateSelectedFile(file) {
+      clearBanner(auditError);
+      if (!file) {
+        selectedFileName.classList.add("hidden");
+        selectedFileName.textContent = "";
+        return;
+      }
+      if (file.size > MAX_PDF_BYTES) {
+        showBanner(auditError, "Selected PDF exceeds the 2 MB size limit.");
+        fileInput.value = "";
+        selectedFileName.classList.add("hidden");
+        return;
+      }
+      selectedFileName.textContent = `${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+      selectedFileName.classList.remove("hidden");
+    }
+
+    fileInput.addEventListener("change", (e) => updateSelectedFile(e.target.files[0]));
+    dropZone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropZone.classList.add("border-[#A3E635]", "bg-[#10131A]");
+    });
+    dropZone.addEventListener("dragleave", () => {
+      dropZone.classList.remove("border-[#A3E635]", "bg-[#10131A]");
+    });
+    dropZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropZone.classList.remove("border-[#A3E635]", "bg-[#10131A]");
+      const file = e.dataTransfer.files[0];
+      if (file) {
+        const dt = new DataTransfer();
+        dt.items.add(file);
+        fileInput.files = dt.files;
+        updateSelectedFile(file);
+      }
+    });
+
+    loadSampleBtn.addEventListener("click", () => {
+      setInputMode("text");
+      resumeTextEl.value = `Alex Rivera — Backend Software Engineer
+Skills: Python, FastAPI, PostgreSQL, Docker, Redis, REST APIs, Git, Pytest
+
+Experience:
+- Built REST API endpoints in FastAPI and Python to serve customer billing and subscription workflows for an internal SaaS dashboard.
+- Optimized PostgreSQL queries and added Redis caching for product catalog lookups, cutting average response time from 420ms to 140ms.
+- Containerized backend services with Docker and wrote automated unit tests using Pytest in CI pipelines.`;
+
+      jdEl.value = `Senior Backend Engineer (Python / AI Platform)
+Requirements:
+- 3+ years building production APIs with Python and FastAPI
+- Strong experience with PostgreSQL, Redis, and Docker
+- Experience deploying and monitoring workloads on AWS (ECS, RDS) and Kubernetes
+- Familiarity with Terraform and distributed tracing (OpenTelemetry)
+- Track record of writing reliable automated tests (Pytest) and owning backend service performance`;
+      clearBanner(auditError);
+      switchMainTab("audit");
+    });
+
+    function renderBadges(containerId, countId, items, colorClasses, emptyText) {
+      const container = document.getElementById(containerId);
+      const countEl = document.getElementById(countId);
+      container.innerHTML = "";
+      countEl.textContent = items.length;
+      if (!items.length) {
+        const span = document.createElement("span");
+        span.className = "text-xs text-[#9CA3AF]";
+        span.textContent = emptyText;
+        container.appendChild(span);
+        return;
+      }
+      items.forEach((skill) => {
+        const badge = document.createElement("span");
+        badge.className = `inline-flex items-center rounded-full border px-3 py-1 text-xs font-medium ${colorClasses}`;
+        badge.textContent = skill;
+        container.appendChild(badge);
+      });
+    }
+
+    function renderAuditResults(data) {
+      auditResults.classList.remove("hidden");
+
+      const score = Math.max(0, Math.min(100, data.match_score || 0));
+      const circumference = 2 * Math.PI * 52;
+      const offset = circumference - (score / 100) * circumference;
+      const ring = document.getElementById("score-ring");
+      ring.style.strokeDashoffset = offset.toFixed(2);
+      ring.classList.remove("text-[#A3E635]", "text-amber-400", "text-rose-400");
+      if (score >= 75) ring.classList.add("text-[#A3E635]");
+      else if (score >= 50) ring.classList.add("text-amber-400");
+      else ring.classList.add("text-rose-400");
+
+      document.getElementById("score-value").textContent = `${score}%`;
+      document.getElementById("fit-summary").textContent = data.fit_summary;
+
+      const badge = document.getElementById("verification-badge");
+      const warningBox = document.getElementById("verification-warning");
+      const hallucinatedInline = document.getElementById("hallucinated-inline");
+      const passLabel = data.revision_count === 1 ? "1 revision" : `${data.revision_count} revisions`;
+
+      if (data.is_truthful) {
+        badge.className = "inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 font-mono text-[11px] font-semibold text-emerald-300";
+        badge.textContent = `✓ Verified Truthful (${passLabel})`;
+        warningBox.classList.add("hidden");
+      } else {
+        badge.className = "inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/15 px-3 py-1 font-mono text-[11px] font-semibold text-amber-300";
+        badge.textContent = `⚠ Needs Review (${passLabel})`;
+        if (data.hallucinated_claims?.length) {
+          hallucinatedInline.textContent = data.hallucinated_claims.join("; ");
+          warningBox.classList.remove("hidden");
+        } else {
+          warningBox.classList.add("hidden");
+        }
+      }
+
+      renderBadges(
+        "matched-skills",
+        "matched-count",
+        data.matched_skills || [],
+        "bg-emerald-500/10 text-emerald-300 border-emerald-500/30",
+        "No matching skills detected."
+      );
+      renderBadges(
+        "missing-skills",
+        "missing-count",
+        data.missing_skills || [],
+        "bg-rose-500/10 text-rose-300 border-rose-500/30",
+        "No skill gaps detected!"
+      );
+
+      const bulletsContainer = document.getElementById("bullets-container");
+      bulletsContainer.innerHTML = "";
+      (data.tailored_bullets || []).forEach((item, index) => {
+        const card = document.createElement("div");
+        card.className = "grid gap-4 rounded-xl border border-[#232733] bg-[#0B0D10] p-4 md:grid-cols-2";
+
+        const origCol = document.createElement("div");
+        origCol.className = "space-y-1.5";
+        origCol.innerHTML = `<div class="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#9CA3AF]">Original // 0${index + 1}</div>`;
+        const origP = document.createElement("p");
+        origP.className = "text-sm leading-relaxed text-[#9CA3AF]";
+        origP.textContent = item.original_bullet;
+        origCol.appendChild(origP);
+
+        const tailCol = document.createElement("div");
+        tailCol.className = "flex flex-col justify-between space-y-2 border-t border-[#232733] pt-3 md:border-l md:border-t-0 md:pl-4 md:pt-0";
+        const topBar = document.createElement("div");
+        topBar.className = "flex items-center justify-between gap-2";
+        topBar.innerHTML = `<span class="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#A3E635]">Tailored // 0${index + 1}</span>`;
+
+        const copyBtn = document.createElement("button");
+        copyBtn.type = "button";
+        copyBtn.className = "rounded-lg border border-[#232733] bg-[#1E222D] px-2.5 py-1 text-xs font-medium text-[#F3F4F6] transition hover:bg-[#282D3B]";
+        copyBtn.textContent = "Copy";
+        copyBtn.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(item.tailored_bullet);
+            copyBtn.textContent = "Copied";
+            copyBtn.classList.add("border-emerald-500/40", "text-emerald-300");
+            setTimeout(() => {
+              copyBtn.textContent = "Copy";
+              copyBtn.classList.remove("border-emerald-500/40", "text-emerald-300");
+            }, 1500);
+          } catch {
+            copyBtn.textContent = "Copy failed";
+          }
+        });
+        topBar.appendChild(copyBtn);
+
+        const tailP = document.createElement("p");
+        tailP.className = "text-sm leading-relaxed text-[#F3F4F6]";
+        tailP.textContent = item.tailored_bullet;
+
+        tailCol.appendChild(topBar);
+        tailCol.appendChild(tailP);
+
+        card.appendChild(origCol);
+        card.appendChild(tailCol);
+        bulletsContainer.appendChild(card);
+      });
+    }
+
+    analyzeForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearBanner(auditError);
+      const jd = jdEl.value.trim();
+      if (jd.length < 20) {
+        showBanner(auditError, "Please enter a job description (at least 20 characters).");
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append("job_description", jd);
+
+      if (activeInputMode === "pdf") {
+        const file = fileInput.files[0];
+        if (!file) {
+          showBanner(auditError, "Please select a resume PDF or switch to 'Paste Text'.");
+          return;
+        }
+        if (file.size > MAX_PDF_BYTES) {
+          showBanner(auditError, "Selected PDF exceeds the 2 MB size limit.");
+          return;
+        }
+        formData.append("resume_file", file);
+      } else {
+        const txt = resumeTextEl.value.trim();
+        if (txt.length < 30) {
+          showBanner(auditError, "Please paste your resume text (at least 30 characters).");
+          return;
+        }
+        formData.append("resume_text", txt);
+      }
+
+      analyzeBtn.disabled = true;
+      analyzeSpinner.classList.remove("hidden");
+      analyzeLabel.textContent = "Analyzing & Verifying...";
+
+      try {
+        const res = await fetch("/analyze", { method: "POST", body: formData });
+        const payload = await res.json();
+        if (!res.ok) throw new Error(payload.detail || "Resume analysis failed.");
+
+        currentSessionId = payload.session_id;
+        interviewStarted = false;
+        resetInterviewRoomState();
+
+        unlockInterviewTab();
+        renderAuditResults(payload);
+        auditResults.scrollIntoView({ behavior: "smooth", block: "start" });
+      } catch (err) {
+        showBanner(auditError, err.message || "Unexpected error during analysis.");
+      } finally {
+        analyzeBtn.disabled = false;
+        analyzeSpinner.classList.add("hidden");
+        analyzeLabel.textContent = "Analyze Fit";
+      }
+    });
+
+    // -----------------------------------------------------------------------
+    // Face-to-Face Video, Web Speech & Real-Time Proctoring Engine
+    // -----------------------------------------------------------------------
+
+    const preInterviewGate = document.getElementById("pre-interview-gate");
+    const preInterviewError = document.getElementById("pre-interview-error");
+    const startVideoBtn = document.getElementById("start-video-interview-btn");
+    const startVideoSpinner = document.getElementById("start-video-spinner");
+    const startVideoLabel = document.getElementById("start-video-label");
+    const interviewRoomShell = document.getElementById("interview-room-shell");
+    const proctoringToastContainer = document.getElementById("proctoring-toast-container");
+    const integrityBadge = document.getElementById("integrity-badge");
+    const toggleTranscriptBtn = document.getElementById("toggle-transcript-btn");
+    const transcriptCountPill = document.getElementById("transcript-count-pill");
+    const transcriptDrawer = document.getElementById("transcript-drawer");
+
+    const aiStageTile = document.getElementById("ai-stage-tile");
+    const aiActiveBadge = document.getElementById("ai-active-badge");
+    const aiAvatarRing = document.getElementById("ai-avatar-ring");
+    const aiAvatarInitials = document.getElementById("ai-avatar-initials");
+    const aiAudioWave = document.getElementById("ai-audio-wave");
+    const liveCaptionText = document.getElementById("live-caption-text");
+
+    const candidateVideo = document.getElementById("candidate-video");
+    const cameraFallbackOverlay = document.getElementById("camera-fallback-overlay");
+    const cameraFallbackLabel = document.getElementById("camera-fallback-label");
+    const pipProctoringPill = document.getElementById("pip-proctoring-pill");
+    const cameraToggleBtn = document.getElementById("camera-toggle-btn");
+    const cameraToggleLabel = document.getElementById("camera-toggle-label");
+    const fullscreenToggleBtn = document.getElementById("fullscreen-toggle-btn");
+    const fullscreenLabel = document.getElementById("fullscreen-label");
+
+    const speakRepliesToggle = document.getElementById("speak-replies-toggle");
+    const stopSpeakingBtn = document.getElementById("stop-speaking-btn");
+    const autoSendToggle = document.getElementById("auto-send-toggle");
+    const micBtn = document.getElementById("mic-btn");
+    const micPulse = document.getElementById("mic-pulse");
+    const micIcon = document.getElementById("mic-icon");
+    const micLabel = document.getElementById("mic-label");
+    const statusDot = document.getElementById("status-dot");
+    const statusText = document.getElementById("status-text");
+    const speechSupportNote = document.getElementById("speech-support-note");
+
+    const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const speechSynthesisSupported = "speechSynthesis" in window;
+
+    let recognition = null;
+    let isRecording = false;
+    let isSpeaking = false;
+    let sendAfterStop = false;
+    let silenceTimer = null;
+    let baseTextBeforeRecording = "";
+    let finalTranscriptBuffer = "";
+    let availableVoices = [];
+
+    // Video & Proctoring State
+    let webcamStream = null;
+    let cameraActive = false;
+    let proctoringActive = false;
+    let proctoringLogs = [];
+    let faceDetector = null;
+    let faceDetectionInterval = null;
+    let consecutiveNoFace = 0;
+    let consecutiveLookAway = 0;
+    let lastMultiFaceLogAt = 0;
+    let lastTabSwitchLogAt = 0;
+    let wasFullscreenEntered = false;
+    let transcriptCount = 0;
+    let pipFlashTimer = null;
+    let currentActiveAgent = "behavioral_agent";
+
+    function resetInterviewRoomState() {
+      stopProctoringEngine();
+      stopWebcamTracks();
+      if (isRecording) stopRecording(false);
+      stopSpeaking();
+      proctoringLogs = [];
+      transcriptCount = 0;
+      transcriptCountPill.textContent = "0";
+      chatTimeline.innerHTML = "";
+      liveCaptionText.textContent = "Waiting for interviewer...";
+      scorecardPanel.classList.add("hidden");
+      turnCounterPill.textContent = "Turn 0";
+      endInterviewBtn.disabled = true;
+      clearBanner(interviewError);
+      clearBanner(preInterviewError);
+      updateIntegrityBadge();
+      preInterviewGate.classList.remove("hidden");
+      interviewRoomShell.classList.add("hidden");
+      setAgentStageVisuals("behavioral_agent");
+    }
+
+    function pauseProctoringOnTabLeave() {
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => { });
+      }
+    }
+
+    function updateAgentWaveVisual(speaking) {
+      if (speaking) {
+        aiAudioWave.classList.add("eq-active");
+        if (currentActiveAgent === "technical_agent") {
+          aiAvatarRing.classList.add("ring-4", "ring-cyan-400/25");
+        } else {
+          aiAvatarRing.classList.add("ring-4", "ring-amber-400/25");
+        }
+      } else {
+        aiAudioWave.classList.remove("eq-active");
+        aiAvatarRing.classList.remove("ring-4", "ring-cyan-400/25", "ring-amber-400/25");
+      }
+    }
+
+    function setAgentStageVisuals(agentName) {
+      currentActiveAgent = agentName;
+      const bars = aiAudioWave.querySelectorAll(".eq-bar");
+      if (agentName === "technical_agent") {
+        aiStageTile.className = "relative flex min-h-[350px] flex-col items-center justify-between rounded-xl border border-cyan-500/35 bg-[#14171F] p-6 lg:col-span-2";
+        aiActiveBadge.className = "inline-flex items-center gap-1.5 rounded-full border border-cyan-500/30 bg-cyan-500/15 px-3 py-1 text-xs font-semibold text-cyan-300";
+        aiActiveBadge.textContent = "Tech Lead — Technical";
+        aiAvatarRing.className = "flex h-24 w-24 items-center justify-center rounded-full border-2 border-cyan-400/60 bg-cyan-500/10 font-mono text-2xl font-bold text-cyan-200 transition-all duration-300";
+        aiAvatarInitials.textContent = "TL";
+        bars.forEach((b) => {
+          b.classList.remove("bg-amber-400");
+          b.classList.add("bg-cyan-400");
+        });
+      } else {
+        aiStageTile.className = "relative flex min-h-[350px] flex-col items-center justify-between rounded-xl border border-amber-500/35 bg-[#14171F] p-6 lg:col-span-2";
+        aiActiveBadge.className = "inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-300";
+        aiActiveBadge.textContent = "Hiring Manager — Behavioral";
+        aiAvatarRing.className = "flex h-24 w-24 items-center justify-center rounded-full border-2 border-amber-400/60 bg-amber-500/10 font-mono text-2xl font-bold text-amber-200 transition-all duration-300";
+        aiAvatarInitials.textContent = "HM";
+        bars.forEach((b) => {
+          b.classList.remove("bg-cyan-400");
+          b.classList.add("bg-amber-400");
+        });
+      }
+      updateAgentWaveVisual(isSpeaking);
+    }
+
+    function setLiveStatus(mode, message) {
+      statusDot.className = "h-1.5 w-1.5 rounded-full";
+      if (mode === "listening") {
+        statusDot.classList.add("bg-rose-400", "animate-pulse");
+        statusText.textContent = message || "Listening...";
+        statusText.className = "font-medium text-rose-300";
+      } else if (mode === "thinking") {
+        statusDot.classList.add("bg-[#A3E635]", "animate-pulse");
+        statusText.textContent = message || "AI is thinking...";
+        statusText.className = "font-medium text-[#A3E635]";
+      } else if (mode === "speaking") {
+        statusDot.classList.add("bg-emerald-400", "animate-pulse");
+        statusText.textContent = message || "Interviewer is speaking...";
+        statusText.className = "font-medium text-emerald-300";
+      } else {
+        statusDot.classList.add("bg-[#9CA3AF]");
+        statusText.textContent = message || "Ready";
+        statusText.className = "font-medium text-[#9CA3AF]";
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // Proctoring Engine & MediaPipe FaceDetector
+    // -----------------------------------------------------------------------
+
+    function updateIntegrityBadge() {
+      const count = proctoringLogs.length;
+      integrityBadge.textContent = `Integrity Warnings: ${count}`;
+      integrityBadge.className = "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[11px] font-medium";
+      if (count === 0) {
+        integrityBadge.classList.add("border-emerald-500/30", "bg-emerald-500/10", "text-emerald-300");
+      } else if (count <= 2) {
+        integrityBadge.classList.add("border-amber-500/30", "bg-amber-500/15", "text-amber-300");
+      } else {
+        integrityBadge.classList.add("border-rose-500/30", "bg-rose-500/10", "text-rose-300");
+      }
+    }
+
+    function setPipPillState(mode, labelText) {
+      pipProctoringPill.className = "inline-flex items-center gap-1.5 rounded-full border bg-black/60 px-2.5 py-1 font-mono text-[10px] font-semibold backdrop-blur-sm";
+      if (mode === "danger") {
+        pipProctoringPill.classList.add("border-rose-500/50", "text-rose-300");
+        pipProctoringPill.innerHTML = `<span class="h-1.5 w-1.5 rounded-full bg-rose-400"></span>${labelText}`;
+      } else if (mode === "warn") {
+        pipProctoringPill.classList.add("border-amber-500/50", "text-amber-300");
+        pipProctoringPill.innerHTML = `<span class="h-1.5 w-1.5 rounded-full bg-amber-400"></span>${labelText}`;
+      } else {
+        pipProctoringPill.classList.add("border-emerald-500/30", "text-emerald-300");
+        pipProctoringPill.innerHTML = `<span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>${labelText}`;
+      }
+    }
+
+    function showProctoringToast(type, severity, detail) {
+      const toast = document.createElement("div");
+      const colorClass =
+        severity === "high"
+          ? "border-rose-500/40 bg-[#14171F]/95 text-rose-300"
+          : severity === "medium"
+            ? "border-amber-500/40 bg-[#14171F]/95 text-amber-300"
+            : "border-cyan-500/40 bg-[#14171F]/95 text-cyan-300";
+      toast.className = `pointer-events-auto rounded-xl border px-3.5 py-2.5 text-xs backdrop-blur-md ${colorClass}`;
+      const titleDiv = document.createElement("div");
+      titleDiv.className = "font-mono text-[11px] font-bold";
+      titleDiv.textContent = type;
+      const detailDiv = document.createElement("div");
+      detailDiv.className = "mt-0.5 text-[#F3F4F6]/90";
+      detailDiv.textContent = detail;
+      toast.appendChild(titleDiv);
+      toast.appendChild(detailDiv);
+      proctoringToastContainer.appendChild(toast);
+      setTimeout(() => {
+        toast.remove();
+      }, 4000);
+    }
+
+    function logProctoringEvent(type, severity, detail) {
+      if (!proctoringActive) return;
+      proctoringLogs.push({
+        timestamp: new Date().toISOString(),
+        type,
+        severity,
+        detail,
+      });
+      updateIntegrityBadge();
+      showProctoringToast(type, severity, detail);
+
+      if (pipFlashTimer) clearTimeout(pipFlashTimer);
+      setPipPillState(severity === "high" ? "danger" : "warn", `Flag: ${type}`);
+      pipFlashTimer = setTimeout(() => {
+        if (!proctoringActive) return;
+        if (cameraActive) {
+          setPipPillState("ok", "Proctoring Active");
+        } else {
+          setPipPillState("warn", "Camera Disabled");
+        }
+      }, 3500);
+    }
+
+    async function initMediaPipeFaceDetector() {
+      if (faceDetector) return faceDetector;
+      try {
+        const visionMod = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm");
+        const { FaceDetector, FilesetResolver } = visionMod;
+        const fileset = await FilesetResolver.forVisionTasks(
+          "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+        );
+        try {
+          faceDetector = await FaceDetector.createFromOptions(fileset, {
+            baseOptions: {
+              modelAssetPath:
+                "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite",
+              delegate: "GPU",
+            },
+            runningMode: "VIDEO",
+            minDetectionConfidence: 0.5,
+          });
+        } catch {
+          faceDetector = await FaceDetector.createFromOptions(fileset, {
+            baseOptions: {
+              modelAssetPath:
+                "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite",
+              delegate: "CPU",
+            },
+            runningMode: "VIDEO",
+            minDetectionConfidence: 0.5,
+          });
+        }
+      } catch (err) {
+        console.warn("MediaPipe FaceDetector unavailable:", err);
+        faceDetector = null;
+      }
+      return faceDetector;
+    }
+
+    function runFacePresenceCheck() {
+      if (!proctoringActive || !cameraActive || !faceDetector) return;
+      if (candidateVideo.readyState < 2 || candidateVideo.videoWidth === 0) return;
+
+      let result;
+      try {
+        result = faceDetector.detectForVideo(candidateVideo, performance.now());
+      } catch {
+        return;
+      }
+
+      const detections = result?.detections || [];
+
+      if (detections.length === 0) {
+        consecutiveNoFace += 1;
+        consecutiveLookAway = 0;
+        if (consecutiveNoFace >= 3) {
+          consecutiveNoFace = 0;
+          logProctoringEvent(
+            "NO_FACE_DETECTED",
+            "high",
+            "No face detected in the webcam frame for ~4.5 seconds."
+          );
+        }
+        return;
+      }
+
+      consecutiveNoFace = 0;
+
+      if (detections.length > 1) {
+        consecutiveLookAway = 0;
+        const now = Date.now();
+        if (now - lastMultiFaceLogAt > 4500) {
+          lastMultiFaceLogAt = now;
+          logProctoringEvent(
+            "MULTIPLE_FACES_DETECTED",
+            "high",
+            `Multiple faces (${detections.length}) detected in webcam frame.`
+          );
+        }
+        return;
+      }
+
+      const keypoints = detections[0]?.keypoints || [];
+      if (keypoints.length >= 3) {
+        const rightEye = keypoints[0];
+        const leftEye = keypoints[1];
+        const noseTip = keypoints[2];
+        const eyeSpan = Math.abs(leftEye.x - rightEye.x);
+        const eyeMidX = (rightEye.x + leftEye.x) / 2;
+
+        if (eyeSpan > 0.02) {
+          const noseOffsetRatio = Math.abs(noseTip.x - eyeMidX) / eyeSpan;
+          if (noseOffsetRatio > 0.35) {
+            consecutiveLookAway += 1;
+            if (consecutiveLookAway >= 3) {
+              consecutiveLookAway = 0;
+              logProctoringEvent(
+                "LOOKING_AWAY",
+                "low",
+                "Candidate appeared to look away from the screen for ~4.5 seconds."
+              );
+            }
+          } else {
+            consecutiveLookAway = 0;
+          }
+        }
+      }
+    }
+
+    function startProctoringEngine() {
+      proctoringActive = true;
+      consecutiveNoFace = 0;
+      consecutiveLookAway = 0;
+      lastMultiFaceLogAt = 0;
+      lastTabSwitchLogAt = 0;
+      if (faceDetectionInterval) clearInterval(faceDetectionInterval);
+      faceDetectionInterval = setInterval(runFacePresenceCheck, 1500);
+    }
+
+    function stopProctoringEngine() {
+      proctoringActive = false;
+      if (faceDetectionInterval) {
+        clearInterval(faceDetectionInterval);
+        faceDetectionInterval = null;
+      }
+      if (pipFlashTimer) {
+        clearTimeout(pipFlashTimer);
+        pipFlashTimer = null;
+      }
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (!proctoringActive) return;
+      if (document.hidden) {
+        const now = Date.now();
+        if (now - lastTabSwitchLogAt > 800) {
+          lastTabSwitchLogAt = now;
+          logProctoringEvent(
+            "TAB_SWITCH",
+            "high",
+            "Candidate switched browser tabs during the active interview."
+          );
+        }
+      }
+    });
+
+    window.addEventListener("blur", () => {
+      if (!proctoringActive) return;
+      const now = Date.now();
+      if (now - lastTabSwitchLogAt > 800) {
+        lastTabSwitchLogAt = now;
+        logProctoringEvent(
+          "TAB_SWITCH",
+          "high",
+          "Interview window lost focus (switched window or application)."
+        );
+      }
+    });
+
+    document.addEventListener("fullscreenchange", () => {
+      const inFs = Boolean(document.fullscreenElement);
+      fullscreenLabel.textContent = inFs ? "Exit Fullscreen" : "Fullscreen";
+      if (proctoringActive && !inFs && wasFullscreenEntered) {
+        logProctoringEvent(
+          "FULLSCREEN_EXIT",
+          "medium",
+          "Candidate exited fullscreen mode before ending the interview."
+        );
+      }
+      if (inFs) wasFullscreenEntered = true;
+    });
+
+    ["copy", "paste", "contextmenu"].forEach((evtName) => {
+      interviewRoomShell.addEventListener(evtName, (e) => {
+        if (!proctoringActive) return;
+        e.preventDefault();
+        logProctoringEvent(
+          "COPY_PASTE_ATTEMPT",
+          "high",
+          `Blocked ${evtName} action inside the proctored interview room.`
+        );
+      });
+    });
+
+    async function enableWebcam() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        cameraActive = false;
+        candidateVideo.srcObject = null;
+        cameraFallbackOverlay.classList.remove("hidden");
+        cameraFallbackOverlay.classList.add("flex");
+        cameraFallbackLabel.textContent = "Webcam API Unavailable — Voice/Text Mode";
+        cameraToggleLabel.textContent = "Camera Unavailable";
+        cameraToggleBtn.disabled = true;
+        setPipPillState("warn", "Camera Disabled");
+        return false;
+      }
+
+      try {
+        webcamStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
+          audio: false,
+        });
+        candidateVideo.srcObject = webcamStream;
+        cameraActive = true;
+        cameraFallbackOverlay.classList.add("hidden");
+        cameraFallbackOverlay.classList.remove("flex");
+        cameraToggleLabel.textContent = "Camera On";
+        cameraToggleBtn.disabled = false;
+        setPipPillState("ok", "Proctoring Active");
+        return true;
+      } catch {
+        cameraActive = false;
+        candidateVideo.srcObject = null;
+        cameraFallbackOverlay.classList.remove("hidden");
+        cameraFallbackOverlay.classList.add("flex");
+        cameraFallbackLabel.textContent = "Camera Denied — Voice/Text Fallback";
+        cameraToggleLabel.textContent = "Camera Off";
+        setPipPillState("warn", "Camera Disabled");
+        return false;
+      }
+    }
+
+    function stopWebcamTracks() {
+      if (webcamStream) {
+        webcamStream.getTracks().forEach((track) => track.stop());
+        webcamStream = null;
+      }
+      candidateVideo.srcObject = null;
+      cameraActive = false;
+      cameraFallbackOverlay.classList.remove("hidden");
+      cameraFallbackOverlay.classList.add("flex");
+      cameraToggleLabel.textContent = "Camera Off";
+    }
+
+    cameraToggleBtn.addEventListener("click", async () => {
+      if (!proctoringActive) return;
+      if (cameraActive) {
+        stopWebcamTracks();
+        cameraFallbackLabel.textContent = "Camera Turned Off";
+        setPipPillState("warn", "Camera Disabled");
+        logProctoringEvent(
+          "CAMERA_DISABLED",
+          "medium",
+          "Candidate disabled webcam feed during the interview."
+        );
+      } else {
+        const granted = await enableWebcam();
+        if (granted) {
+          await initMediaPipeFaceDetector();
+        } else {
+          logProctoringEvent(
+            "CAMERA_DISABLED",
+            "medium",
+            "Camera permission denied when attempting to re-enable webcam."
+          );
+        }
+      }
+    });
+
+    fullscreenToggleBtn.addEventListener("click", async () => {
+      try {
+        if (!document.fullscreenElement) {
+          await interviewRoomShell.requestFullscreen();
+          wasFullscreenEntered = true;
+        } else {
+          await document.exitFullscreen();
+        }
+      } catch {
+        // Ignore fullscreen rejection by browser policy
+      }
+    });
+
+    toggleTranscriptBtn.addEventListener("click", () => {
+      transcriptDrawer.classList.toggle("hidden");
+      transcriptDrawer.classList.toggle("flex");
+    });
+
+    // -----------------------------------------------------------------------
+    // Web Speech Output (TTS) & Voice Input (STT)
+    // -----------------------------------------------------------------------
+
+    function loadVoices() {
+      if (!speechSynthesisSupported) return;
+      availableVoices = window.speechSynthesis.getVoices() || [];
+    }
+
+    if (speechSynthesisSupported) {
+      loadVoices();
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+    } else {
+      speakRepliesToggle.checked = false;
+      speakRepliesToggle.disabled = true;
+    }
+
+    function pickVoiceForAgent(agentName) {
+      const englishVoices = availableVoices.filter((v) =>
+        (v.lang || "").toLowerCase().startsWith("en")
+      );
+      if (!englishVoices.length) return null;
+
+      if (agentName === "technical_agent") {
+        const techPreferred = englishVoices.find((v) =>
+          /david|guy|daniel|uk english male|mark|ryan/i.test(v.name)
+        );
+        return techPreferred || englishVoices[Math.min(1, englishVoices.length - 1)];
+      }
+
+      const behavioralPreferred = englishVoices.find((v) =>
+        /aria|jenny|zira|samantha|us english|google us/i.test(v.name)
+      );
+      return behavioralPreferred || englishVoices[0];
+    }
+
+    function stopSpeaking() {
+      if (!speechSynthesisSupported) return;
+      window.speechSynthesis.cancel();
+      isSpeaking = false;
+      stopSpeakingBtn.disabled = true;
+      updateAgentWaveVisual(false);
+      if (!isRecording) {
+        setLiveStatus("idle", "Ready");
+      }
+    }
+
+    function speakAgentReply(text, agentName) {
+      if (!speechSynthesisSupported || !speakRepliesToggle.checked) return;
+
+      window.speechSynthesis.cancel();
+      const plainText = text.replace(/[*_`#>]/g, "").trim();
+      if (!plainText) return;
+
+      const utterance = new SpeechSynthesisUtterance(plainText);
+      const voice = pickVoiceForAgent(agentName);
+      if (voice) utterance.voice = voice;
+      utterance.lang = (voice && voice.lang) || "en-US";
+
+      if (agentName === "technical_agent") {
+        utterance.pitch = 0.88;
+        utterance.rate = 1.06;
+      } else {
+        utterance.pitch = 1.04;
+        utterance.rate = 0.98;
+      }
+
+      utterance.onstart = () => {
+        isSpeaking = true;
+        stopSpeakingBtn.disabled = false;
+        updateAgentWaveVisual(true);
+        if (!isRecording) {
+          const roleLabel =
+            agentName === "technical_agent" ? "Tech Lead" : "Hiring Manager";
+          setLiveStatus("speaking", `Interviewer is speaking (${roleLabel})...`);
+        }
+      };
+
+      utterance.onend = () => {
+        isSpeaking = false;
+        stopSpeakingBtn.disabled = true;
+        updateAgentWaveVisual(false);
+        if (!isRecording) {
+          setLiveStatus("idle", "Ready");
+        }
+      };
+
+      utterance.onerror = () => {
+        isSpeaking = false;
+        stopSpeakingBtn.disabled = true;
+        updateAgentWaveVisual(false);
+        if (!isRecording) {
+          setLiveStatus("idle", "Ready");
+        }
+      };
+
+      window.speechSynthesis.speak(utterance);
+    }
+
+    stopSpeakingBtn.addEventListener("click", stopSpeaking);
+    speakRepliesToggle.addEventListener("change", () => {
+      if (!speakRepliesToggle.checked) {
+        stopSpeaking();
+      }
+    });
+
+    function updateMicButtonUI(recording) {
+      if (recording) {
+        micBtn.className = "inline-flex items-center justify-center gap-2 rounded-xl border border-rose-500/50 bg-rose-500/15 px-4 py-2 text-xs font-semibold text-rose-300 backdrop-blur-md transition hover:bg-rose-500/25";
+        micPulse.classList.remove("hidden");
+        micIcon.classList.add("hidden");
+        micLabel.textContent = "Stop & Send";
+      } else {
+        micBtn.className = "inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-[#14171F]/80 px-4 py-2 text-xs font-semibold text-[#F3F4F6] backdrop-blur-md transition hover:border-[#A3E635]/60 disabled:cursor-not-allowed disabled:opacity-45";
+        micPulse.classList.add("hidden");
+        micIcon.classList.remove("hidden");
+        micLabel.textContent = "Start Speaking";
+      }
+    }
+
+    function clearSilenceTimer() {
+      if (silenceTimer) {
+        clearTimeout(silenceTimer);
+        silenceTimer = null;
+      }
+    }
+
+    function scheduleSilenceAutoSend() {
+      clearSilenceTimer();
+      if (!autoSendToggle.checked || !isRecording) return;
+      silenceTimer = setTimeout(() => {
+        if (isRecording && chatInput.value.trim()) {
+          stopRecording(true);
+        }
+      }, 2000);
+    }
+
+    function startRecording() {
+      if (!SpeechRecognitionAPI || isRecording) return;
+      clearBanner(interviewError);
+      stopSpeaking();
+
+      recognition = new SpeechRecognitionAPI();
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.lang = "en-US";
+
+      const existing = chatInput.value.trim();
+      baseTextBeforeRecording = existing ? `${existing} ` : "";
+      finalTranscriptBuffer = "";
+      sendAfterStop = false;
+
+      recognition.onstart = () => {
+        isRecording = true;
+        updateMicButtonUI(true);
+        setLiveStatus("listening", "Listening...");
+      };
+
+      recognition.onresult = (event) => {
+        let interim = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const transcriptPiece = event.results[i][0].transcript;
+          if (event.results[i].isFinal) {
+            finalTranscriptBuffer += transcriptPiece + " ";
+          } else {
+            interim += transcriptPiece;
+          }
+        }
+        chatInput.value = `${baseTextBeforeRecording}${finalTranscriptBuffer}${interim}`.trimStart();
+        scheduleSilenceAutoSend();
+      };
+
+      recognition.onerror = (event) => {
+        clearSilenceTimer();
+        if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+          showBanner(
+            interviewError,
+            "Microphone permission denied. Allow microphone access or type your response below."
+          );
+        } else if (event.error !== "aborted" && event.error !== "no-speech") {
+          showBanner(interviewError, `Voice recognition error: ${event.error}`);
+        }
+      };
+
+      recognition.onend = () => {
+        clearSilenceTimer();
+        isRecording = false;
+        updateMicButtonUI(false);
+        const shouldSubmit = sendAfterStop && Boolean(chatInput.value.trim());
+        sendAfterStop = false;
+        if (shouldSubmit) {
+          chatForm.requestSubmit();
+        } else if (!isSpeaking) {
+          setLiveStatus("idle", "Ready");
+        }
+      };
+
+      try {
+        recognition.start();
+      } catch {
+        isRecording = false;
+        updateMicButtonUI(false);
+        showBanner(interviewError, "Unable to start microphone. Please use text input.");
+      }
+    }
+
+    function stopRecording(shouldSend = true) {
+      clearSilenceTimer();
+      if (!recognition || !isRecording) return;
+      sendAfterStop = shouldSend;
+      recognition.stop();
+    }
+
+    if (!SpeechRecognitionAPI) {
+      micBtn.disabled = true;
+      micBtn.title = "Voice input requires Chrome or Edge — use text input instead";
+      speechSupportNote.textContent = "Text Fallback";
+    } else {
+      speechSupportNote.textContent = "Mic Ready (en-US)";
+      micBtn.addEventListener("click", () => {
+        if (!currentSessionId || !interviewStarted) return;
+        if (isRecording) {
+          stopRecording(true);
+        } else {
+          startRecording();
+        }
+      });
+    }
+
+    function appendHandoffPill(targetAgent, reason) {
+      const wrapper = document.createElement("div");
+      wrapper.className = "flex justify-center py-1";
+      const targetLabel = targetAgent === "technical_agent" ? "Tech Lead" : "Hiring Manager";
+      const pill = document.createElement("div");
+      pill.className = "inline-flex items-center gap-2 rounded-full border border-[#232733] bg-[#0B0D10] px-3 py-1 text-[11px] font-medium text-[#9CA3AF]";
+      pill.textContent = `⇄ Handed off to ${targetLabel}: ${reason || "Switching focus"}`;
+      wrapper.appendChild(pill);
+      chatTimeline.appendChild(wrapper);
+      chatTimeline.scrollTop = chatTimeline.scrollHeight;
+    }
+
+    function appendAgentMessage(agentName, text) {
+      transcriptCount += 1;
+      transcriptCountPill.textContent = String(transcriptCount);
+
+      setAgentStageVisuals(agentName);
+      liveCaptionText.textContent = text;
+
+      const row = document.createElement("div");
+      row.className = "flex flex-col items-start gap-1.5";
+
+      const badge = document.createElement("span");
+      if (agentName === "technical_agent") {
+        badge.className = "inline-flex items-center rounded-full border border-cyan-500/30 bg-cyan-500/15 px-2.5 py-0.5 text-[10px] font-semibold text-cyan-300";
+        badge.textContent = "Tech Lead — Technical";
+      } else {
+        badge.className = "inline-flex items-center rounded-full border border-amber-500/30 bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-semibold text-amber-300";
+        badge.textContent = "Hiring Manager — Behavioral";
+      }
+
+      const bubble = document.createElement("div");
+      bubble.className = "max-w-full rounded-xl rounded-tl-sm border border-[#232733] bg-[#0B0D10] px-3 py-2 text-xs leading-relaxed text-[#F3F4F6] whitespace-pre-wrap";
+      bubble.textContent = text;
+
+      row.appendChild(badge);
+      row.appendChild(bubble);
+      chatTimeline.appendChild(row);
+      chatTimeline.scrollTop = chatTimeline.scrollHeight;
+    }
+
+    function appendUserMessage(text) {
+      transcriptCount += 1;
+      transcriptCountPill.textContent = String(transcriptCount);
+
+      const row = document.createElement("div");
+      row.className = "flex justify-end";
+      const bubble = document.createElement("div");
+      bubble.className = "max-w-[85%] rounded-xl rounded-tr-sm border border-[#2E3445] bg-[#1E222D] px-3 py-2 text-xs leading-relaxed text-[#F3F4F6] whitespace-pre-wrap";
+      bubble.textContent = text;
+      row.appendChild(bubble);
+      chatTimeline.appendChild(row);
+      chatTimeline.scrollTop = chatTimeline.scrollHeight;
+    }
+
+    async function launchVideoInterview() {
+      if (!currentSessionId) return;
+      clearBanner(preInterviewError);
+      clearBanner(interviewError);
+      stopSpeaking();
+
+      startVideoBtn.disabled = true;
+      startVideoSpinner.classList.remove("hidden");
+      startVideoLabel.textContent = "Preparing Video Room...";
+
+      try {
+        proctoringLogs = [];
+        updateIntegrityBadge();
+        wasFullscreenEntered = false;
+
+        const camGranted = await enableWebcam();
+        if (camGranted) {
+          await initMediaPipeFaceDetector();
+        }
+
+        const res = await fetch("/interview/start", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ session_id: currentSessionId }),
+        });
+        const payload = await res.json();
+        if (!res.ok) throw new Error(payload.detail || "Unable to start interview.");
+
+        interviewStarted = true;
+        transcriptCount = 0;
+        chatTimeline.innerHTML = "";
+        preInterviewGate.classList.add("hidden");
+        interviewRoomShell.classList.remove("hidden");
+        interviewRoomShell.classList.add("flex");
+
+        try {
+          if (interviewRoomShell.requestFullscreen) {
+            await interviewRoomShell.requestFullscreen();
+            wasFullscreenEntered = true;
+          }
+        } catch {
+          // Ignore if fullscreen gesture expired
+        }
+
+        startProctoringEngine();
+        if (!camGranted) {
+          logProctoringEvent(
+            "CAMERA_DISABLED",
+            "medium",
+            "Camera permission denied or unavailable; running in voice/text fallback mode."
+          );
+        }
+
+        appendAgentMessage(payload.agent_name, payload.message);
+        setLiveStatus("idle", "Ready");
+        speakAgentReply(payload.message, payload.agent_name);
+        chatInput.focus();
+      } catch (err) {
+        stopWebcamTracks();
+        stopProctoringEngine();
+        showBanner(preInterviewError, err.message || "Failed to launch interview.");
+      } finally {
+        startVideoBtn.disabled = false;
+        startVideoSpinner.classList.add("hidden");
+        startVideoLabel.textContent = "Enable Camera & Start Face-to-Face Interview";
+      }
+    }
+
+    startVideoBtn.addEventListener("click", launchVideoInterview);
+
+    startInterviewCta.addEventListener("click", () => {
+      if (!currentSessionId) return;
+      switchMainTab("interview");
+    });
+
+    chatInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        if (isRecording) {
+          stopRecording(true);
+        } else {
+          chatForm.requestSubmit();
+        }
+      }
+    });
+
+    chatForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentSessionId || !interviewStarted) return;
+
+      if (isRecording) {
+        stopRecording(true);
+        return;
+      }
+
+      clearBanner(interviewError);
+      stopSpeaking();
+      const userMsg = chatInput.value.trim();
+      if (!userMsg) return;
+
+      appendUserMessage(userMsg);
+      chatInput.value = "";
+      chatSendBtn.disabled = true;
+      chatSpinner.classList.remove("hidden");
+      setLiveStatus("thinking", "AI is thinking...");
+
+      try {
+        const res = await fetch("/interview/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ session_id: currentSessionId, user_message: userMsg }),
+        });
+        const payload = await res.json();
+        if (!res.ok) throw new Error(payload.detail || "Failed to process interview turn.");
+
+        turnCounterPill.textContent = `Turn ${payload.turn_count}`;
+        endInterviewBtn.disabled = payload.turn_count < 1;
+
+        if (payload.handoff_occurred) {
+          appendHandoffPill(payload.agent_name, payload.handoff_reason);
+        }
+        appendAgentMessage(payload.agent_name, payload.message);
+        setLiveStatus("idle", "Ready");
+        speakAgentReply(payload.message, payload.agent_name);
+      } catch (err) {
+        setLiveStatus("idle", "Ready");
+        showBanner(interviewError, err.message || "Error during interview turn.");
+      } finally {
+        chatSendBtn.disabled = false;
+        chatSpinner.classList.add("hidden");
+        chatInput.focus();
+      }
+    });
+
+    endInterviewBtn.addEventListener("click", async () => {
+      if (!currentSessionId) return;
+      clearBanner(interviewError);
+      if (isRecording) stopRecording(false);
+      stopSpeaking();
+
+      const finalLogs = [...proctoringLogs];
+      stopProctoringEngine();
+      stopWebcamTracks();
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => { });
+      }
+
+      endInterviewBtn.disabled = true;
+      feedbackSpinner.classList.remove("hidden");
+      setLiveStatus("thinking", "Evaluating scorecard...");
+
+      try {
+        const res = await fetch("/interview/feedback", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            session_id: currentSessionId,
+            proctoring_logs: finalLogs,
+          }),
+        });
+        const sc = await res.json();
+        if (!res.ok) throw new Error(sc.detail || "Failed to evaluate interview.");
+
+        document.getElementById("sc-overall").textContent = `${sc.overall_score}/100`;
+        document.getElementById("sc-technical").textContent = `${sc.technical_depth_score}/100`;
+        document.getElementById("sc-communication").textContent = `${sc.communication_score}/100`;
+        document.getElementById("sc-integrity").textContent = `${sc.integrity_score}/100`;
+
+        document.getElementById("sc-overall-bar").style.width = `${Math.max(0, Math.min(100, sc.overall_score))}%`;
+        document.getElementById("sc-technical-bar").style.width = `${Math.max(0, Math.min(100, sc.technical_depth_score))}%`;
+        document.getElementById("sc-communication-bar").style.width = `${Math.max(0, Math.min(100, sc.communication_score))}%`;
+        document.getElementById("sc-integrity-bar").style.width = `${Math.max(0, Math.min(100, sc.integrity_score))}%`;
+
+        const procBadge = document.getElementById("sc-proctoring-status");
+        procBadge.textContent = sc.proctoring_status;
+        procBadge.className = "rounded-full border px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-wide";
+        if (sc.proctoring_status === "Clean") {
+          procBadge.classList.add("border-emerald-500/30", "bg-emerald-500/10", "text-emerald-300");
+        } else if (sc.proctoring_status === "Flagged - Minor") {
+          procBadge.classList.add("border-amber-500/30", "bg-amber-500/15", "text-amber-300");
+        } else {
+          procBadge.classList.add("border-rose-500/30", "bg-rose-500/10", "text-rose-300");
+        }
+
+        const recBadge = document.getElementById("sc-recommendation");
+        recBadge.textContent = sc.hiring_recommendation;
+        recBadge.className = "rounded-full border px-3.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-wide";
+        if (sc.hiring_recommendation === "Strong Hire" || sc.hiring_recommendation === "Hire") {
+          recBadge.classList.add("border-emerald-500/30", "bg-emerald-500/10", "text-emerald-300");
+        } else if (sc.hiring_recommendation === "Lean Hire") {
+          recBadge.classList.add("border-amber-500/30", "bg-amber-500/15", "text-amber-300");
+        } else {
+          recBadge.classList.add("border-rose-500/30", "bg-rose-500/10", "text-rose-300");
+        }
+
+        const strengthsEl = document.getElementById("sc-strengths");
+        strengthsEl.innerHTML = "";
+        (sc.strengths || []).forEach((s) => {
+          const li = document.createElement("li");
+          li.textContent = s;
+          strengthsEl.appendChild(li);
+        });
+
+        const impEl = document.getElementById("sc-improvements");
+        impEl.innerHTML = "";
+        (sc.areas_to_improve || []).forEach((a) => {
+          const li = document.createElement("li");
+          li.textContent = a;
+          impEl.appendChild(li);
+        });
+
+        document.getElementById("sc-event-count").textContent =
+          `${finalLogs.length} ${finalLogs.length === 1 ? "event" : "events"} logged`;
+        document.getElementById("sc-malpractice-summary").textContent =
+          sc.malpractice_summary || "No integrity notes reported.";
+
+        const procListEl = document.getElementById("sc-proctoring-list");
+        procListEl.innerHTML = "";
+        if (!finalLogs.length) {
+          const li = document.createElement("li");
+          li.className = "font-mono text-emerald-300";
+          li.textContent = "✓ Zero integrity violations or proctoring warnings recorded.";
+          procListEl.appendChild(li);
+        } else {
+          finalLogs.forEach((ev) => {
+            const li = document.createElement("li");
+            const sevColor =
+              ev.severity === "high"
+                ? "text-rose-300"
+                : ev.severity === "medium"
+                  ? "text-amber-300"
+                  : "text-cyan-300";
+            li.className = "rounded-lg border border-[#232733] bg-[#14171F] px-3 py-2";
+            const badgeSpan = document.createElement("span");
+            badgeSpan.className = `font-mono font-semibold ${sevColor}`;
+            badgeSpan.textContent = `[${ev.severity.toUpperCase()}] ${ev.type} `;
+            const timeSpan = document.createElement("span");
+            timeSpan.className = "font-mono text-[#9CA3AF]";
+            timeSpan.textContent = `(${new Date(ev.timestamp).toLocaleTimeString()}) — `;
+            const detailSpan = document.createElement("span");
+            detailSpan.className = "text-[#F3F4F6]";
+            detailSpan.textContent = ev.detail;
+            li.appendChild(badgeSpan);
+            li.appendChild(timeSpan);
+            li.appendChild(detailSpan);
+            procListEl.appendChild(li);
+          });
+        }
+
+        scorecardPanel.classList.remove("hidden");
+        scorecardPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+      } catch (err) {
+        showBanner(interviewError, err.message || "Error generating scorecard.");
+      } finally {
+        endInterviewBtn.disabled = false;
+        feedbackSpinner.classList.add("hidden");
+        setLiveStatus("idle", "Interview Ended");
+      }
+    });
+  </script>
+</body>
+
+</html>
